@@ -4,7 +4,6 @@ import 'package:kshethra_mini/utils/components/size_config.dart';
 import 'package:kshethra_mini/view/widgets/build_text_widget.dart';
 import 'package:kshethra_mini/view_model/e_hundi_viewmodel.dart';
 import 'package:provider/provider.dart';
-import '../../../view_model/home_page_viewmodel.dart';
 
 class GodListWidget extends StatefulWidget {
   final double? crossAxisSpace;
