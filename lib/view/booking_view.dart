@@ -50,14 +50,11 @@ class BookingView extends StatelessWidget {
             AppBarWidget(title: 'Vazhipaddu'.tr()),
             ResponsiveLayout(
               pinelabDevice: Padding(
-                padding: const EdgeInsets.only(left: 15.0, right: 15),
+                padding: const EdgeInsets.only(left: 15.0, right: 10),
                 child: BookingFormWidget(),
               ),
               mediumDevice: Padding(
-                padding: EdgeInsets.only(
-                  left: SizeConfig.screenWidth * 0.125,
-                  right: SizeConfig.screenWidth * 0.125,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 25),
                 child: BookingFormWidget(
                   crossAxisSpace: SizeConfig.screenWidth * 0.15,
                   mainAxisSpace: SizeConfig.screenWidth * 0.1,

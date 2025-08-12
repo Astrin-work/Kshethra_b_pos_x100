@@ -61,4 +61,11 @@ class Validation{
     return null;
   }
 
+  static String? validateStarSelection(String selectedStar) {
+    if (selectedStar.isEmpty || selectedStar == 'Select') {
+      return 'Please select a star';
+    }
+    return null;
+  }
+
 }

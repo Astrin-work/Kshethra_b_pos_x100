@@ -5,7 +5,6 @@ import 'package:kshethra_mini/view/widgets/e_hundi_page_widgets/e_hundi_dialogbo
 import 'package:kshethra_mini/view/widgets/e_hundi_page_widgets/qr_scanner_component_e_hundi.dart';
 import '../api_services/api_service.dart';
 
-
 class EHundiViewmodel extends ChangeNotifier {
   TextEditingController eHundiAmountController = TextEditingController();
   TextEditingController eHundiNameController = TextEditingController();
@@ -18,7 +17,6 @@ class EHundiViewmodel extends ChangeNotifier {
   String? get selectedStar => _selectedStar;
   List<Ehundigetdevathamodel> get gods => _gods;
   bool get isLoading => _isLoading;
-
 
   Future<void> fetchEhundiGods() async {
     _isLoading = true;
@@ -86,21 +84,28 @@ class EHundiViewmodel extends ChangeNotifier {
   //     ),
   //   );
   // }
-  void navigateToQrScanner(BuildContext context, String amount, {required String name, required String phone}) {
+  void navigateToQrScanner(
+    BuildContext context,
+    String amount, {
+    required String name,
+    required String phone,
+    String? DevathaName,
+  }) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder:
             (context) => QrScannerComponentEHundi(
-          name: name,
-          phone: phone,
-          amount: amount,
-          noOfScreen: 1,
-          title: "QR Scanner",
-        ),
+              name: name,
+              phone: phone,
+              amount: amount,
+              noOfScreen: 1,
+              title: "QR Scanner",
+            ),
       ),
     );
   }
+
   void setStar(String star, BuildContext context) {
     _selectedStar = star.tr();
     popFunction(context);
@@ -111,18 +116,4 @@ class EHundiViewmodel extends ChangeNotifier {
     _selectedStar = null;
     notifyListeners();
   }
-
-
 }
-
-
-
-
-
-
-
-
-
-
-
-

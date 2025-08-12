@@ -15,19 +15,43 @@ class LargeDeviceWidget extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         Text("Select your language", style: styles.blackRegular22),
+        // Row(
+        //   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        //   children: [
+        //     LangWidget(lang: "EN", disc: "English", locale: Locale('en')),
+        //     LangWidget(lang: "മ", disc: "മലയാളം", locale: Locale('ml')),
+        //     LangWidget(lang: "ஆ", disc: "தமிழ்", locale: Locale('ta')),
+        //   ],
+        // ),
+        // Row(
+        //   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        //   children: [
+        //     LangWidget(lang: "ಆ", disc: "ಕನ್ನಡ", locale: Locale('kn')),
+        //     LangWidget(lang: "ఆ", disc: "తెలుగు", locale: Locale('te')),
+        //     LangWidget(lang: "आ", disc: "हिंदी", locale: Locale('hi')),
+        //   ],
+        // ),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            LangWidget(lang: "ആ", disc: "മലയാളം", locale: Locale('ml')),
+            35.kW,
             LangWidget(lang: "EN", disc: "English", locale: Locale('en')),
-            LangWidget(lang: "മ", disc: "മലയാളം", locale: Locale('ml')),
-            LangWidget(lang: "ஆ", disc: "தமிழ்", locale: Locale('ta')),
           ],
         ),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            LangWidget(lang: "ஆ", disc: "தமிழ்", locale: Locale('ta')),
+            35.kW,
             LangWidget(lang: "ಆ", disc: "ಕನ್ನಡ", locale: Locale('kn')),
+          ],
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
             LangWidget(lang: "ఆ", disc: "తెలుగు", locale: Locale('te')),
+            35.kW,
             LangWidget(lang: "आ", disc: "हिंदी", locale: Locale('hi')),
           ],
         ),

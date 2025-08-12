@@ -29,9 +29,9 @@ class LoginView extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              SizedBox(height: 100,),
+              SizedBox(height: 150,),
               SizedBox(
-                width: 150,
+                width:250,
                 child: Image.asset(Assets.icons.kshethraLogo.path),
               ),
               SizedBox(height: 20,),
@@ -42,8 +42,8 @@ class LoginView extends StatelessWidget {
                 ),
                 mediumDevice: Padding(
                   padding: EdgeInsets.only(
-                    left: SizeConfig.screenWidth * 0.15,
-                    right: SizeConfig.screenWidth * 0.15,
+                    left: SizeConfig.screenWidth * 0.10,
+                    right: SizeConfig.screenWidth * 0.10 ,
                   ),
                   child: LoginWidget(),
                 ),
@@ -56,8 +56,9 @@ class LoginView extends StatelessWidget {
                 ),
               ),
               10.kH,
+              SizedBox(height: 50,),
               SizedBox(
-                width: 130,
+                width: 180,
                 child: Image.asset(Assets.icons.astrinsLogo.path),
               ),
 

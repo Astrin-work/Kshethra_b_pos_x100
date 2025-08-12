@@ -11,10 +11,10 @@ class AppStyles {
   AppStyles._internal();
 
   static TextStyle _baseTextStyle(
-    Color color,
-    double fontSize,
-    FontWeight fontWeight,
-  ) {
+      Color color,
+      double fontSize,
+      FontWeight fontWeight,
+      ) {
     return TextStyle(
       fontFamily: 'poppins',
       color: color,
@@ -37,4 +37,5 @@ class AppStyles {
   TextStyle get blackSemi18 => _baseTextStyle(kBlack, 18.0, FontWeight.w500);
   TextStyle get blackRegular22 => _baseTextStyle(kBlack, 22.0, FontWeight.w400);
   TextStyle get blackRegular20 => _baseTextStyle(kBlack, 25.0, FontWeight.w300);
+  TextStyle get blackRegular25 => _baseTextStyle(kBlack, 28.0, FontWeight.w500);
 }

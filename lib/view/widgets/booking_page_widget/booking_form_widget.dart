@@ -37,17 +37,19 @@ class BookingFormWidget extends StatelessWidget {
                 25.kH,
                 Form(
                   key: bookingViewmodel.bookingKey,
-                    child: TextFormField(
-                      autofocus: true,
-                      validator: Validation.nameValidation,
-                      controller: bookingViewmodel.bookingNameController,
-                      textAlign: TextAlign.center,
-                      style: styles.blackRegular15,
-                      decoration:
-                      InputDecoration(
-                        hintText:'Name'.tr(),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(15),
+                    child: SizedBox(
+                      child: TextFormField(
+                        autofocus: true,
+                        validator: Validation.nameValidation,
+                        controller: bookingViewmodel.bookingNameController,
+                        textAlign: TextAlign.center,
+                        style: styles.blackRegular18,
+                        decoration:
+                        InputDecoration(
+                          hintText:'Name'.tr(),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
                         ),
                       ),
                     ),
@@ -106,9 +108,10 @@ class BookingFormWidget extends StatelessWidget {
                     bottom: SizeConfig.screenWidth * 0.2,
                   ),
                   child: VazhipadduWidget(
-                    crossAixisCount: crossAixisCount,
-                    crossAxisSpace: crossAxisSpace,
-                    mainAxisSpace: mainAxisSpace,
+                    crossAixisCount: crossAixisCount ?? 3,
+                    crossAxisSpace: crossAxisSpace ?? 15,
+                    mainAxisSpace: mainAxisSpace ?? 15,
+                    selectedCategoryIndex: bookingViewmodel.selectedCounterIndex,
                     screeName: 'bookingPage',
                   ),
                 ),

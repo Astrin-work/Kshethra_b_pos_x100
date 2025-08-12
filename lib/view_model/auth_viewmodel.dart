@@ -6,6 +6,7 @@ import 'package:kshethra_mini/view/login_view.dart';
 import '../api_services/api_service.dart';
 import '../utils/app_color.dart';
 import '../utils/components/snack_bar_widget.dart';
+import '../utils/hive/hive.dart';
 
 class AuthViewmodel extends ChangeNotifier {
   // final ApiService _apiService = ApiService();
@@ -28,14 +29,30 @@ class AuthViewmodel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void navigateHomeOrLogin(BuildContext context) {
-    Future.delayed(const Duration(seconds: 3)).then(
-          (_) => Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginView()),
+  // void navigateHomeOrLogin(BuildContext context) {
+  //   Future.delayed(const Duration(seconds: 3)).then(
+  //         (_) => Navigator.pushReplacement(
+  //       context,
+  //       MaterialPageRoute(builder: (context) => const LoginView()),
+  //     ),
+  //   );
+  // }
+
+  void navigateHomeOrLogin(BuildContext context) async {
+    await Future.delayed(const Duration(seconds: 3));
+
+    if (!context.mounted) return;
+
+    final isLoggedIn = AppHive().getIsUserLoggedIn() == true;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => isLoggedIn ? const LanguageSelectView() : const LoginView(),
       ),
     );
   }
+
+
 
   Future<void> selectLanguagePageNavigate(BuildContext context) async {
     bool valid = loginKey.currentState?.validate() ?? false;
@@ -49,6 +66,7 @@ class AuthViewmodel extends ChangeNotifier {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBarWidget(msg: "Login successful", color: Colors.green).build(context),
         );
+        appHive.putIsUserLoggedIn(isLoggedIn: true);
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => LanguageSelectView()),
@@ -73,10 +91,22 @@ class AuthViewmodel extends ChangeNotifier {
       SnackBarWidget(msg: "Logout successful", color: kRed).build(context),
     );
 
+    // Clear login status
+    AppHive().putIsUserLoggedIn(isLoggedIn: false);
+
+    // Clear tokens
+    AppHive().putToken(token: "");
+    AppHive().putRefreshToken( token: '');
+
+    // Clear all other Hive data if needed
+    AppHive().clearHive();
+
+    // Navigate to login screen
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => LoginView()),
           (route) => false,
     );
   }
+
 }

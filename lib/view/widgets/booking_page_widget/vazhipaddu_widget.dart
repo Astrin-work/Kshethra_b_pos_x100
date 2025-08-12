@@ -1,68 +1,86 @@
- import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:kshethra_mini/utils/app_color.dart';
+import 'package:kshethra_mini/model/api%20models/god_model.dart';
 import 'package:kshethra_mini/utils/app_styles.dart';
+import 'package:provider/provider.dart';
+import 'package:kshethra_mini/utils/app_color.dart';
 import 'package:kshethra_mini/utils/asset/assets.gen.dart';
 import 'package:kshethra_mini/utils/components/size_config.dart';
 import 'package:kshethra_mini/view/widgets/build_text_widget.dart';
 import 'package:kshethra_mini/view_model/booking_viewmodel.dart';
-import 'package:provider/provider.dart';
-import '../../../view_model/home_page_viewmodel.dart';
-
 
 class VazhipadduWidget extends StatelessWidget {
-  final double? crossAxisSpace;
-  final double? mainAxisSpace;
-  final int? crossAixisCount;
+  final double? crossAxisSpacing;
+  final double? mainAxisSpacing;
+  final int? crossAxisCount;
   final String screeName;
+  final int selectedCategoryIndex;
+
   const VazhipadduWidget({
     super.key,
-    this.crossAxisSpace,
-    this.mainAxisSpace,
-    this.crossAixisCount,
+    this.crossAxisSpacing,
+    this.mainAxisSpacing,
+    this.crossAxisCount,
     required this.screeName,
+    required this.selectedCategoryIndex,
+    required double crossAxisSpace,
+    required double mainAxisSpace,
+    required int crossAixisCount,
   });
 
   @override
   Widget build(BuildContext context) {
-    final currentLang = Provider.of<HomePageViewmodel>(context).currentLanguage;
-    AppStyles styles = AppStyles();
     SizeConfig().init(context);
-    return Consumer<BookingViewmodel>(
-      builder:
-          (context, bookingViewmodel, child) => GridView.builder(
-            shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            itemCount:
-                bookingViewmodel.selectedGods?.vazhipadus == null
-                    ? 0
-                    : bookingViewmodel.selectedGods?.vazhipadus.length,
+    const fromLang = "en";
 
+    return Consumer<BookingViewmodel>(
+      builder: (context, bookingViewmodel, _) {
+        final selectedGod = bookingViewmodel.selectedGods;
+        if (selectedGod == null || selectedGod.counters.isEmpty) {
+          return const Center(child: Text("No vazhipadu available"));
+        }
+
+        List<Vazhipadus> vazhipadus = [];
+
+        if (selectedCategoryIndex == 0) {
+          for (var counter in selectedGod.counters) {
+            vazhipadus.addAll(counter.vazhipadus);
+          }
+        } else {
+          final counterIndex = selectedCategoryIndex - 1;
+          if (counterIndex >= 0 && counterIndex < selectedGod.counters.length) {
+            vazhipadus = selectedGod.counters[counterIndex].vazhipadus;
+          }
+        }
+
+        if (vazhipadus.isEmpty) {
+          return const Center(child: Text("No vazhipadu found"));
+        }
+
+        return SizedBox(
+          height: MediaQuery.of(context).size.height * 0.6,
+          child: GridView.builder(
+            itemCount: vazhipadus.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              mainAxisSpacing: mainAxisSpace ?? 30,
-              crossAxisSpacing: crossAxisSpace ?? 40,
-              crossAxisCount: crossAixisCount ?? 2,
+              crossAxisCount: crossAxisCount ?? 3,
+              mainAxisSpacing: mainAxisSpacing ?? 14,
+              crossAxisSpacing: crossAxisSpacing ?? 20,
+              childAspectRatio: 0.90,
             ),
             itemBuilder: (context, index) {
+              final item = vazhipadus[index];
+              final isSelected = bookingViewmodel.selectedVazhipaddu == item;
+
               return InkWell(
                 onTap: () {
+                  bookingViewmodel.selectVazhipaddu(item);
                   if (screeName == "bookingPage") {
-                    print('------pressed1--------');
-                    bookingViewmodel.showVazhipadduDialogBox(
-                      context,
-                      bookingViewmodel.selectedGods!.vazhipadus[index]
-                    );
-                  }
-                  else {
-                    print('------pressed2--------');
-                    bookingViewmodel.showAdvancedVazhipadduDialogBox(
-                      context,
-                      bookingViewmodel.selectedGods!.vazhipadus[index]
-                    );
+                    bookingViewmodel.showVazhipadduDialogBox(context, item);
+                  } else {
+                    bookingViewmodel.showAdvancedVazhipadduDialogBox(context, item);
                   }
                 },
-
-                child: Container(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(15),
                     image: DecorationImage(
@@ -70,41 +88,51 @@ class VazhipadduWidget extends StatelessWidget {
                       fit: BoxFit.fill,
                     ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: kWhite,
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              bookingViewmodel.selectedGods?.vazhipadus != null &&
-                                  bookingViewmodel.selectedGods!.vazhipadus.length >index ? bookingViewmodel.selectedGods!.vazhipadus[index].offerName.toString().tr() : "",
-                              style: styles.blackRegular15,
-                              textAlign: TextAlign.center,
-                            ),
-                            BuildTextWidget(
-                              text: bookingViewmodel.selectedGods?.vazhipadus != null &&
-                                  bookingViewmodel.selectedGods!.vazhipadus.length > index
-                                  ? "₹ ${bookingViewmodel.selectedGods!.vazhipadus[index].cost.toString()}"
-                                  : "",
-                              toLang: currentLang,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
+                  child: Container(
+                    margin: const EdgeInsets.all(4.0),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                      color: isSelected ? null : kWhite,
+                      gradient: isSelected
+                          ? LinearGradient(
+                        colors: [
+                          Colors.orange.shade100,
+                          Colors.deepOrange.shade50,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      )
+                          : null,
+                    ),
+                    padding:  EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        BuildTextWidget(
+                          text: item.offerName,
+                          fromLang: fromLang,
+                          textAlign: TextAlign.center,
+                          size: 15,
+                          fontWeight: FontWeight.w400,
+                          maxLines: 3,
+                          style: AppStyles().blackRegular15,
                         ),
-                      ),
+                        const SizedBox(height: 5),
+                        BuildTextWidget(
+                          text: "₹ ${item.cost}/-",
+                          fromLang: fromLang,
+                          textAlign: TextAlign.center,
+                          size: 14,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               );
             },
           ),
+        );
+      },
     );
   }
 }

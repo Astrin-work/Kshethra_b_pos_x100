@@ -8,6 +8,7 @@ class AppHive {
   static const String _IS_SIGNED_IN_USER = "isSignedInUser";
   static const String _NAME = "name";
   static const String _TOKEN = "token";
+  static const String _REFRESH_TOKEN = "refresh_token"; // ✅ Added
   static const String _LANGUAGE = "language";
 
   /// Put methods
@@ -50,8 +51,8 @@ class AppHive {
     return Hive.box(Constants.BOX_NAME).get(_ISLOGGEDIN) ?? false;
   }
 
-  Future<void> putIsUserLoggedIn(bool isLoggedIn) async {
-    await hivePutBool(key: _ISLOGGEDIN, value: isLoggedIn);
+  Future<void> putIsUserLoggedIn({required bool isLoggedIn}) async {
+    await Hive.box(Constants.BOX_NAME).put(_ISLOGGEDIN, isLoggedIn);
   }
 
   /// Video Audio Status
@@ -64,7 +65,7 @@ class AppHive {
   }
 
   /// Name
-  Future<void> putName(String? name) async {
+  Future<void> putName(String? name, String languageCode) async {
     await hivePut(key: _NAME, value: name);
   }
 
@@ -72,16 +73,22 @@ class AppHive {
     return hiveGet(key: _NAME);
   }
 
-  /// Token
-  // Future<void> putToken(String? token) async {
-  //   await hivePut(key: _TOKEN, value: token);
-  // }
-  putToken({String? token}) {
-    hivePut(key: _TOKEN, value: token);
+  /// Access Token
+  Future<void> putToken({required String token}) async {
+    await hivePut(key: _TOKEN, value: token);
   }
 
   String getToken() {
     return hiveGet(key: _TOKEN);
+  }
+
+  /// Refresh Token -  NEW
+  Future<void> putRefreshToken({required String token}) async {
+    await hivePut(key: _REFRESH_TOKEN, value: token);
+  }
+
+  String getRefreshToken() {
+    return hiveGet(key: _REFRESH_TOKEN);
   }
 
   /// Signed-In User
@@ -94,7 +101,7 @@ class AppHive {
   }
 
   /// Language
-  Future<void> putLanguage(String? language) async {
+  Future<void> putLanguage(String? language, String languageCode) async {
     await hivePut(key: _LANGUAGE, value: language);
   }
 

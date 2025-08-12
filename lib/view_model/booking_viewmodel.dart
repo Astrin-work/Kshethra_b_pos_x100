@@ -20,10 +20,14 @@ import '../api_services/api_service.dart';
 import '../model/api models/get_donation_model.dart';
 import '../model/api models/get_temple_model.dart';
 import '../model/api models/god_model.dart';
-import '../services/plutus_smart.dart';
-import '../utils/logger.dart';
+import '../utils/components/qr_code_component.dart';
+import '../utils/validation.dart';
 import '../view/advanced_booking_confirm_view.dart';
 import '../view/widgets/advanced_booking_page_widget/advanced_vazhipaddu_dialog_BoxWidget.dart';
+import '../view/widgets/advanced_booking_page_widget/payment_method_screen_advance_booking.dart';
+import '../view/widgets/booking_page_widget/qr_scanner_component_booking.dart';
+import '../view/widgets/donation_page_widgets/payment_method_screen_donation.dart';
+import '../view/widgets/e_hundi_page_widgets/payment_method_screen_e_hundi.dart';
 
 class BookingViewmodel extends ChangeNotifier {
   final bookingKey = GlobalKey<FormState>();
@@ -44,17 +48,24 @@ class BookingViewmodel extends ChangeNotifier {
   bool _isPrasadamSelected = false;
   bool get isPrasadamSelected => _isPrasadamSelected;
   bool _shouldResetPrasadam = false;
+  Counter? selectedCounter;
+  String selectedCategory = 'All';
+  List<String> templeNameList = [];
+  String? starError;
   List<UserBookingModel> _vazhipaduBookingList = [];
   List<UserBookingModel> get vazhipaduBookingList => _vazhipaduBookingList;
   List<Godmodel> _gods = [];
   List<Getdonationmodel> donations = [];
   List<GetTemplemodel> templeList = [];
+  int _selectedCounterIndex = 0;
+  int get selectedCounterIndex => _selectedCounterIndex;
   List<Godmodel> get gods => _gods;
   List<Map<String, dynamic>> _submittedGroups = [];
   List<Map<String, dynamic>> get submittedGroups => _submittedGroups;
   Map<String, dynamic> _fullSubmittedData = {};
   Map<String, dynamic> get fullSubmittedData => _fullSubmittedData;
   int selectedIndex = 0;
+
   int _noOfBookingVazhipaddu = 1;
   int get noOfBookingVazhipaddu => _noOfBookingVazhipaddu;
   int _advBookingAmt = 0;
@@ -86,8 +97,15 @@ class BookingViewmodel extends ChangeNotifier {
   double get postalAmount => _postalAmount;
   double _totalAmount = 0.0;
   double get totalAmount => _totalAmount * noOfBookingVazhipaddu;
-
-
+  int _selectedBookingCategoryIndex = 0;
+  int get selectedBookingCategoryIndex => _selectedBookingCategoryIndex;
+  int _selectedAdvancedBookingCategoryIndex = 0;
+  int get selectedAdvancedBookingCategoryIndex =>
+      _selectedAdvancedBookingCategoryIndex;
+  List<Vazhipadus> _filteredVazhipadus = [];
+  List<Vazhipadus> get filteredVazhipadus => _filteredVazhipadus;
+  Vazhipadus? _selectedVazhipadu;
+  Vazhipadus? get selectedVazhipadu => _selectedVazhipadu;
   @override
   void dispose() {
     bookingNameController.dispose();
@@ -96,6 +114,62 @@ class BookingViewmodel extends ChangeNotifier {
     bookingAddressController.dispose();
     super.dispose();
   }
+
+
+  Vazhipadus? _selectedVazhipaddu;
+  Vazhipadus? get selectedVazhipaddu => _selectedVazhipaddu;
+
+  void selectVazhipaddu(Vazhipadus vazhipaddu) {
+    _selectedVazhipaddu = vazhipaddu;
+    notifyListeners();
+  }
+
+
+
+
+  void clearSelectedCounter() {
+    selectedCounter = null;
+    notifyListeners();
+  }
+
+  void setSelectedCounter(int index) {
+    _selectedCounterIndex = index;
+    notifyListeners();
+  }
+
+
+
+  void selectVazhipadu(Vazhipadus item) {
+    _selectedVazhipadu = item;
+    notifyListeners();
+  }
+
+  void selectCategory(int index) {
+    _selectedCounterIndex = index;
+
+    if (index == 0) {
+      selectedCategory = 'All';
+
+      _filteredVazhipadus = [];
+      if (selectedGods != null) {
+        for (var counter in selectedGods!.counters) {
+          _filteredVazhipadus.addAll(counter.vazhipadus);
+        }
+      }
+    } else if (selectedGods != null && index - 1 < selectedGods!.counters.length) {
+      selectedCategory = selectedGods!.counters[index - 1].counterName;
+
+      _filteredVazhipadus = selectedGods!.counters[index - 1].vazhipadus;
+    }
+
+    notifyListeners();
+  }
+
+  void setSelectedAdvancedBookingCategoryIndex(int index) {
+    _selectedAdvancedBookingCategoryIndex = index;
+    notifyListeners();
+  }
+
 
   // Future<void> submitVazhipadu() async {
   //   if (vazhipaduBookingList.isEmpty) {
@@ -233,19 +307,34 @@ class BookingViewmodel extends ChangeNotifier {
     return [];
   }
 
-
   Future<void> fetchTempleData() async {
     try {
-      final data = await ApiService().getTemple();
-
-      if (data.isNotEmpty) {
-        templeList = data;
-        notifyListeners();
+      final dbName = await ApiService().getDatabaseNameFromToken();
+      if (dbName != null && dbName.isNotEmpty) {
+        final data = await ApiService().getTemple(dbName);
+        if (data.isNotEmpty) {
+          templeList = data;
+          notifyListeners();
+        } else {
+          print("No temple data received.");
+        }
       } else {
-        print("No temple data received.");
+        print("Database name missing or invalid.");
       }
     } catch (e) {
       print("Error fetching temple data: $e");
+    }
+  }
+
+  Future<void> fetchTempleName() async {
+    final temple = await ApiService().getSingleTempleName();
+
+    if (temple != null) {
+      print("🏛️ Temple Name: ${temple.templeName}");
+      templeNameList.add(temple.templeName);
+      notifyListeners(); // Notify the UI to rebuild
+    } else {
+      print("❌ Temple not found.");
     }
   }
 
@@ -254,19 +343,20 @@ class BookingViewmodel extends ChangeNotifier {
     notifyListeners();
   }
 
-
   Future<void> submitAdvVazhipadu() async {
     if (vazhipaduBookingList.isEmpty) {
       print(' No advanced vazhipadu bookings to submit.');
       return;
     }
 
-    final List<Map<String, dynamic>> receipts = vazhipaduBookingList.map((item) {
+    final List<Map<String, dynamic>> receipts =
+    vazhipaduBookingList.map((item) {
       DateTime selectedDate = DateTime.now();
-      String formattedDate = "${DateFormat('yyyy-MM-dd').format(selectedDate)}T00:00:00";
+      String formattedDate =
+          "${DateFormat('yyyy-MM-dd').format(selectedDate)}T00:00:00";
 
       return {
-        "devathaName": item.godname??"",
+        "devathaName": item.godname ?? "",
         "offerName": item.vazhipadu ?? "vazhipadu2",
         "personName": item.name ?? "",
         "personStar": item.star,
@@ -275,9 +365,7 @@ class BookingViewmodel extends ChangeNotifier {
         "startDate": formattedDate,
         "repeatType": item.repMethode ?? "once",
         "repeatCount": int.tryParse(bookingRepController.text.trim()) ?? 1,
-        "repeatDays": [
-          "monday"
-        ],
+        "repeatDays": ["monday"],
         "rate": int.tryParse(item.price?.toString() ?? "0") ?? 0,
         "quantity": int.tryParse(item.count?.toString() ?? "1") ?? 1,
         "type": "AB",
@@ -306,7 +394,9 @@ class BookingViewmodel extends ChangeNotifier {
         List<dynamic> successList = response['successList'];
         for (int i = 0; i < successList.length; i++) {
           final item = successList[i];
-          print(" Booking ${i + 1}: ${item['offerName']} for ${item['personName']}");
+          print(
+            " Booking ${i + 1}: ${item['offerName']} for ${item['personName']}",
+          );
         }
       } else {
         print(" Submission failed or no successList.");
@@ -340,7 +430,7 @@ class BookingViewmodel extends ChangeNotifier {
                 Navigator.of(context).pop();
                 Navigator.pushAndRemoveUntil(
                   context,
-                  MaterialPageRoute(builder: (context) =>  HomeWidget()),
+                  MaterialPageRoute(builder: (context) => HomeWidget()),
                       (route) => false,
                 );
               }
@@ -386,7 +476,7 @@ class BookingViewmodel extends ChangeNotifier {
   }
 
   void _updatePostalAmount() {
-    if (_postalOption == 'Postal') {
+    if (_postalOption == 'Ordinary Post') {
       _postalAmount = 5.0 * _repeatDays;
     } else if (_postalOption == 'Speed Post') {
       _postalAmount = 45.0 * _repeatDays;
@@ -530,7 +620,44 @@ class BookingViewmodel extends ChangeNotifier {
     }
   }
 
+  // void navigateAdvBookingPreview(BuildContext context) {
+  //   if (_totalVazhipaduAmt == 0) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBarWidget(
+  //         msg: "Please select a Vazhippadu",
+  //         color: kRed,
+  //       ).build(context),
+  //     );
+  //     return;
+  //   }
+  //
+  //   selectedGods = gods[0];
+  //   _selectedStar = "Star".tr();
+  //   bookingNameController.clear();
+  //   _isExistedDevotee = false;
+  //
+  //   final selectedDays = selectedWeeklyDays;
+  //
+  //   Navigator.pushReplacement(
+  //     context,
+  //     MaterialPageRoute(
+  //       builder: (context) => AdvancedBookingPreviewView(
+  //         selectedRepMethod: selectedRepMethod,
+  //         selectedDays: selectedDays,
+  //         totalAmount:_amtOfBookingVazhipaddu,
+  //       ),
+  //     ),
+  //   );
+  //
+  //   notifyListeners();
+  // }
+
   void navigateAdvBookingPreview(BuildContext context) {
+    // Print current values for debugging
+    print("DEBUG: selectedStar = $_selectedStar");
+    print("DEBUG: selectedDate = $selectedDate");
+
+    // Validate Vazhippadu selected
     if (_totalVazhipaduAmt == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBarWidget(
@@ -541,20 +668,37 @@ class BookingViewmodel extends ChangeNotifier {
       return;
     }
 
+    // Validate Star
+    if (_selectedStar.isEmpty || _selectedStar == "Star") {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBarWidget(msg: "Please select a Star", color: kRed).build(context),
+      );
+      return;
+    }
+
+    // Validate Date
+    if (selectedDate.isEmpty || selectedDate == "Select Date") {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBarWidget(msg: "Please select a Date", color: kRed).build(context),
+      );
+      return;
+    }
+
+    // If all validations pass
     selectedGods = gods[0];
     _selectedStar = "Star".tr();
     bookingNameController.clear();
     _isExistedDevotee = false;
 
-    final selectedDays = selectedWeeklyDays;
-
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => AdvancedBookingPreviewView(
+        builder:
+            (context) => AdvancedBookingPreviewView(
           selectedRepMethod: selectedRepMethod,
-          selectedDays: selectedDays,
-          totalAmount:_amtOfBookingVazhipaddu,
+          selectedDays: selectedWeeklyDays,
+          totalAmount: _amtOfBookingVazhipaddu,
+          bookingList: _vazhipaduBookingList,
         ),
       ),
     );
@@ -562,110 +706,88 @@ class BookingViewmodel extends ChangeNotifier {
     notifyListeners();
   }
 
-
-  // void navigateAdvBookingPreview(BuildContext context) {
-  //   if (_totalVazhipaduAmt == 0) {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBarWidget(
-  //         msg: "Payment request denied!",
-  //         color: kRed,
-  //       ).build(context),
-  //     );
-  //     return;
-  //   }
-  //
-  //   if (_gods.isNotEmpty) {
-  //     selectedGods = _gods[0];
-  //   }
-  //   _selectedStar = "Star".tr();
-  //   bookingNameController.clear();
-  //   _isExistedDevotee = false;
-  //
-  //   final selectedDays = selectedWeeklyDays;
-  //
-  //   Navigator.push(
-  //     context,
-  //     MaterialPageRoute(
-  //       builder: (context) => AdvancedBookingPreviewView(
-  //         selectedRepMethod: selectedRepMethod,
-  //         selectedDays: selectedDays,
-  //         totalAmount: totalVazhipaduAmt,
-  //       ),
-  //     ),
-  //   );
-  //
-  //   notifyListeners();
-  // }
-
-  // void navigateBookingPreviewView(BuildContext context) {
-  //   if (_totalVazhipaduAmt != 0) {
-  //     _selectedGod = bList[0];
-  //     _selectedStar = "Star".tr();
-  //     bookingNameController.clear();
-  //     _isExistedDevotee = false;
-  //
-  //     Navigator.push(
-  //       context,
-  //       MaterialPageRoute(
-  //         builder: (context) => BookingPreviewView(
-  //           page: 'booking',
-  //           selectedRepMethod: selectedRepMethod,
-  //         ),
-  //       ),
-  //     );
-  //   } else {
-  //     ScaffoldMessenger.of(context).showSnackBar(
-  //       SnackBarWidget(
-  //         msg: "Please select a Vazhippadu",
-  //         color: kGrey,
-  //       ).build(context),
-  //     );
-  //   }
-  //
-  //   notifyListeners();
-  // }
-
-  // Future<void> fetchDonations() async {
-  //   donations = await ApiService().getDonation();
-  //   notifyListeners(); // if using Provider
-  // }
-
-  // Future<void> fetchVazhipadu() async {
-  //   try {
-  //     final response = await ApiService().getVazhipadu();
-  //     vazhipaduList = response;
-  //     notifyListeners();
-  //   } catch (e) {
-  //     print("Error in fetchVazhipadu: $e");
-  //   }
-  // }
-  void navigateBookingPreviewView(BuildContext context) {
-    if (_totalVazhipaduAmt != 0) {
-      if (_gods.isNotEmpty) {
-        selectedGods = _gods[0];
-      }
-      _selectedStar = "Star".tr();
-      bookingNameController.clear();
-      _isExistedDevotee = false;
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder:
-              (context) => BookingPreviewView(
-            page: 'booking',
-            selectedRepMethod: selectedRepMethod,
-          ),
+  void navigateToAdvpreview(context) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) => AdvancedBookingPreviewView(
+          selectedRepMethod: selectedRepMethod,
+          selectedDays: selectedWeeklyDays,
+          totalAmount: _amtOfBookingVazhipaddu,
+          bookingList: _vazhipaduBookingList,
         ),
-      );
-    } else {
+      ),
+    );
+  }
+
+  void navigateToBookingpreview(context) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) => BookingPreviewView(
+          page: "booking",
+          selectedRepMethod: selectedRepMethod,
+        ),
+      ),
+    );
+  }
+
+
+
+
+
+  void navigateBookingPreviewView(BuildContext context) {
+    final name = bookingNameController.text.trim();
+    final isStarValid = _selectedStar != "Star".tr() && _selectedStar.isNotEmpty;
+    final isNameValid = Validation.nameValidation(name) == null;
+    final hasVazhipadu = _totalVazhipaduAmt != 0;
+
+    if (!hasVazhipadu) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBarWidget(
           msg: "Please select a Vazhippadu",
           color: kGrey,
         ).build(context),
       );
+      return;
     }
+
+    if (!isNameValid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBarWidget(
+          msg: "Please enter a valid name",
+          color: kGrey,
+        ).build(context),
+      );
+      return;
+    }
+
+    if (!isStarValid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBarWidget(
+          msg: "Please select a star",
+          color: kGrey,
+        ).build(context),
+      );
+      return;
+    }
+
+    if (_gods.isNotEmpty) {
+      selectedGods = _gods[0];
+    }
+    _isExistedDevotee = false;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => BookingPreviewView(
+          page: 'booking',
+          selectedRepMethod: selectedRepMethod,
+        ),
+      ),
+    );
 
     notifyListeners();
   }
@@ -680,11 +802,22 @@ class BookingViewmodel extends ChangeNotifier {
       context: context,
       firstDate: getTomorrow(),
       lastDate: getOneYear(),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData(
+            colorScheme: ColorScheme.light(
+              primary: kDullPrimaryColor,
+            ),
+          ),
+          child: child!,
+        );
+      },
     );
+
     if (value != null) {
       _selectedDate = formatDateTime(value);
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   String formatDateTime(DateTime dateTime) {
@@ -773,6 +906,7 @@ class BookingViewmodel extends ChangeNotifier {
     print(_totalVazhipaduAmt);
   }
 
+
   // void advBookingAddVazhipadu(
   //     Map<String, dynamic> selectedVazhipaadu,
   //     BuildContext context,
@@ -808,21 +942,56 @@ class BookingViewmodel extends ChangeNotifier {
   //   bookingAddNewDevottee();
   //   popFunction(context);
   // }
-  void advBookingAddVazhipadu(
+  // void advBookingAddVazhipadu(
+  //   Vazhipadus selectedVazhipaadu,
+  //   BuildContext context,
+  // ) {
+  //   bool valid = advBookingKey.currentState?.validate() ?? false;
+  //   if (!valid) return;
+  //
+  //   if (_advBookOption.isEmpty) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBarWidget(
+  //         msg: "Select one option from Star or Date",
+  //         color: kGrey,
+  //       ).build(context),
+  //     );
+  //     return;
+  //   }
+  //
+  //   final int repeatCount =
+  //       selectedRepMethod == "Once"
+  //           ? 1
+  //           : int.tryParse(bookingRepController.text.trim()) ?? 1;
+  //
+  //   final double itemPrice = selectedVazhipaadu.cost.toDouble(); // from model
+  //   final double postalAmt = prasadamSelected ? postalAmount : 0.0;
+  //
+  //   _totalVazhipaduAmt = ((itemPrice * repeatCount) + postalAmt).toInt();
+  //   _advBookingSavedAmt = _totalVazhipaduAmt;
+  //
+  //   print(_totalVazhipaduAmt);
+  //   print(_totalAdvBookingAmt);
+  //
+  //   setVazhipaduAdvBookingList(selectedVazhipaadu, context);
+  //   bookingAddNewDevottee();
+  //   popFunction(context);
+  // }
+  bool advBookingAddVazhipadu(
       Vazhipadus selectedVazhipaadu,
       BuildContext context,
       ) {
     bool valid = advBookingKey.currentState?.validate() ?? false;
-    if (!valid) return;
+    if (!valid) return false;
 
-    if (_advBookOption.isEmpty) {
+    if (_selectedStar.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBarWidget(
-          msg: "Select one option from Star or Date",
+          msg: "Please select a Star",
           color: kGrey,
         ).build(context),
       );
-      return;
+      return false;
     }
 
     final int repeatCount =
@@ -830,7 +999,7 @@ class BookingViewmodel extends ChangeNotifier {
         ? 1
         : int.tryParse(bookingRepController.text.trim()) ?? 1;
 
-    final double itemPrice = selectedVazhipaadu.cost.toDouble(); // from model
+    final double itemPrice = selectedVazhipaadu.cost.toDouble();
     final double postalAmt = prasadamSelected ? postalAmount : 0.0;
 
     _totalVazhipaduAmt = ((itemPrice * repeatCount) + postalAmt).toInt();
@@ -842,6 +1011,8 @@ class BookingViewmodel extends ChangeNotifier {
     setVazhipaduAdvBookingList(selectedVazhipaadu, context);
     bookingAddNewDevottee();
     popFunction(context);
+
+    return true;
   }
 
   void updateTotalAmount(double value) {
@@ -853,6 +1024,17 @@ class BookingViewmodel extends ChangeNotifier {
     selectedGods = value;
     notifyListeners();
   }
+
+
+  void clearBookingForm() {
+    bookingNameController.clear();
+    bookingPhnoController.clear();
+    _selectedStar = "Star";
+    selectedGods = null;
+    _isExistedDevotee = false;
+    notifyListeners();
+  }
+
 
   // void setGod(BookingModel value) {
   //   _selectedGod = value;
@@ -974,7 +1156,6 @@ class BookingViewmodel extends ChangeNotifier {
       String vazhipaduPrice,
       BuildContext context,
       ) {
-
     final newBooking = UserBookingModel(
       name: bookingNameController.text.trim(),
       phno: bookingPhnoController.text.trim(),
@@ -1069,26 +1250,40 @@ class BookingViewmodel extends ChangeNotifier {
   //   return baseTotal + postal;
   // }
 
-
   void setVazhipaduAdvBookingList(
       Vazhipadus selectedVazhipaadu,
       BuildContext context,
       ) {
-    bool valid = advBookingKey.currentState?.validate() ?? false;
-    if (!valid) return;
+    // First validate the form
+    final formState = advBookingKey.currentState;
+    if (formState == null || !formState.validate()) {
+      // Form validation failed
+      return;
+    }
 
+    // Validate star
+    bool isStarSelected = _selectedStar.isNotEmpty && _selectedStar != "Star";
 
-    if (_selectedStar.isEmpty || _selectedStar == "Star" ||
-        _selectedDate.isEmpty || _selectedDate == "Date") {
+    // Validate date
+    bool isDateSelected =
+        selectedDate.isNotEmpty && selectedDate != "Select Date";
+
+    if (!isStarSelected || !isDateSelected) {
+      String missingFields = '';
+      if (!isStarSelected) missingFields += 'Star';
+      if (!isStarSelected && !isDateSelected) missingFields += ' and ';
+      if (!isDateSelected) missingFields += 'Date';
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBarWidget(
-          msg: "Please select both Star and Date",
+          msg: "Please select $missingFields",
           color: kRed,
         ).build(context),
       );
       return;
     }
 
+    // Validation passed, now proceed
     int repetitions = int.tryParse(bookingRepController.text.trim()) ?? 1;
     if (repetitions == 0) repetitions = 1;
 
@@ -1099,9 +1294,9 @@ class BookingViewmodel extends ChangeNotifier {
       UserBookingModel(
         name: bookingNameController.text.trim(),
         phno: bookingPhnoController.text.trim(),
-        star: _selectedStar.tr(),
-        date: _selectedDate,
-        option: _selectedStar,
+        star: selectedStar,
+        date: selectedDate,
+        option: selectedStar,
         repMethode: _selectedRepMethod,
         day: _selectedRepMethod == "Weekly" ? _selectedWeeklyDay : '',
         godname: selectedGods?.devathaName.toString(),
@@ -1114,18 +1309,11 @@ class BookingViewmodel extends ChangeNotifier {
 
     _totalAdvBookingAmt += totalAmount;
     log(_totalAdvBookingAmt.toString(), name: "adv booking");
+    // setVazhipaduAdvBookingList(selectedVazhipaadu,context);
 
     popFunction(context);
     navigateAdvBookingPreview(context);
     notifyListeners();
-  }
-
-
-  int calculateBookingTotalAmt() {
-    if (_vazhipaduBookingList.isEmpty) return 0;
-
-    UserBookingModel value = _vazhipaduBookingList.last;
-    return int.tryParse(value.totalPrice ?? '0') ?? 0;
   }
 
   void addVazhipaddToExisting(
@@ -1158,6 +1346,7 @@ class BookingViewmodel extends ChangeNotifier {
     notifyListeners();
   }
 
+
   void vazhipaduDelete(int index) {
     final booking = _vazhipaduBookingList[index];
 
@@ -1186,77 +1375,114 @@ class BookingViewmodel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // void bookingPreviewSecondFloatButton(
+  //   BuildContext context,
+  //   int? amount,
+  //   int noOfScreens,
+  //   String title, String? lowerCase,
+  // ) {
+  //   if (totalVazhipaduAmt == 0) {
+  //     ScaffoldMessenger.of(context).showSnackBar(
+  //       SnackBarWidget(
+  //         msg: "Payment request denied !",
+  //         color: kRed,
+  //       ).build(context),
+  //     );
+  //     return;
+  //   }
+  //   Navigator.push(
+  //     context,
+  //     MaterialPageRoute(builder: (context) => PaymentMethodScreen()),
+  //   );
+  //   notifyListeners();
+  // }
+
   void bookingPreviewSecondFloatButton(
       BuildContext context,
       int? amount,
       int noOfScreens,
       String title,
+      String? type,
       ) {
     if (totalVazhipaduAmt == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBarWidget(
-          msg: "Payment request denied !",
+          msg: "Payment request denied!",
           color: kRed,
         ).build(context),
       );
       return;
     }
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => PaymentMethodScreen()),
-    );
+
+    final normalizedType = type?.trim().toLowerCase();
+
+    switch (normalizedType) {
+      case 'booking':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => PaymentMethodScreen()),
+        );
+        break;
+      case 'advance':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PaymentMethodScreenAdvanceBooking(),
+          ),
+        );
+        break;
+      case 'donation':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PaymentMethodScreenDonation(),
+          ),
+        );
+        break;
+      case 'ehundi':
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder:
+                (context) => PaymentMethodScreenEHundi(
+              devathaName: selectedGods.toString(),
+              star: selectedStar,
+            ),
+          ),
+        );
+        break;
+      default:
+        print("Unknown payment type received: $type");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBarWidget(
+            msg: "Unknown payment type!",
+            color: kRed,
+          ).build(context),
+        );
+    }
+
     notifyListeners();
   }
-  Future<void> handleCardPayment(int amount) async {
-    final payload = {
-      "Header": {
-        "ApplicationId": "f0d097be4df3441196d1e37cb2c98875",
-        "MethodId": "1001",
-        "UserId": "user1234",
-        "VersionNo": "1.0",
-      },
-      "Detail": {
-        "BillingRefNo": "TX98765432",
-        "PaymentAmount": amount,
-        "TransactionType": 4001,
-      }
-    };
-    final transactionDataJson = jsonEncode(payload);
-    Logger.info("Card Sending: $transactionDataJson");
-
-    try {
-      Logger.info("-----------Card payment initiated-----------");
-      final result = await PlutusSmart.startTransaction(transactionDataJson);
-      Logger.info("CARD TRANSACTION RESULT: $result");
-    } catch (e) {
-      Logger.error("Card Transaction failed: $e");
-    }
+  void navigateToQrScannerBooking(BuildContext context, int int) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) => QrScannerComponentBooking(
+          amount: "$totalVazhipaduAmt",
+          noOfScreen: 1,
+          title: "QR Scanner",
+          name: '',
+          phone: '',
+          acctHeadName: '',
+        ),
+      ),
+    );
   }
 
-  Future<void> handleUpiPayment(int amount) async {
-    final payload = {
-      "Header": {
-        "ApplicationId": "f0d097be4df3441196d1e37cb2c98875",
-        "MethodId": "1001",
-        "UserId": "user1234",
-        "VersionNo": "1.0",
-      },
-      "Detail": {
-        "BillingRefNo": "TX98765432",
-        "PaymentAmount": amount,
-        "TransactionType": 5120,
-      }
-    };
-    final transactionDataJson = jsonEncode(payload);
-    Logger.info("UPI Sending: $transactionDataJson");
-
-    try {
-      Logger.info("-----------UPI payment initiated-----------");
-      final result = await PlutusSmart.startTransaction(transactionDataJson);
-      Logger.info("UPI TRANSACTION RESULT: $result");
-    } catch (e) {
-      Logger.error("UPI Transaction failed: $e");
-    }
+  void validateStar() {
+    starError = Validation.validateStarSelection(selectedStar);
+    notifyListeners();
   }
 
   void navigateToQrScanner(BuildContext context) {
@@ -1267,7 +1493,24 @@ class BookingViewmodel extends ChangeNotifier {
             (context) => QrScannerComponentDonations(
           amount: "$totalVazhipaduAmt",
           noOfScreen: 1,
-          title: "QR Scanner", name: '', phone: '',acctHeadName: '',
+          title: "QR Scanner",
+          name: '',
+          phone: '',
+          acctHeadName: '',
+        ),
+      ),
+    );
+  }
+
+  void navigateToQr(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (context) => QrScannerComponent(
+          amount: "$totalVazhipaduAmt",
+          noOfScreen: 1,
+          title: "QR Scanner",
         ),
       ),
     );
@@ -1276,9 +1519,7 @@ class BookingViewmodel extends ChangeNotifier {
   void navigateToCashPayment(BuildContext context, int total) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => CashPayment(amount: total),
-      ),
+      MaterialPageRoute(builder: (context) => CashPayment(amount: total)),
     );
   }
 

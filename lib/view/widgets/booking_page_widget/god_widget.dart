@@ -24,7 +24,7 @@ class _GodWidgetState extends State<GodWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final currentLang = Provider.of<HomePageViewmodel>(context).currentLanguage;
+    // final currentLang = Provider.of<HomePageViewmodel>(context).currentLanguage;
     // AppStyles styles = AppStyles();
     SizeConfig().init(context);
 
@@ -32,7 +32,7 @@ class _GodWidgetState extends State<GodWidget> {
       builder: (context, bookingViewmodel, child) {
         final godList = bookingViewmodel.gods;
         final isLoading = bookingViewmodel.isLoading;
-
+        final fromLang = "en";
         if (isLoading) {
           return const Center(child: CircularProgressIndicator(color: kDullPrimaryColor,));
         }
@@ -45,7 +45,7 @@ class _GodWidgetState extends State<GodWidget> {
             itemCount: godList.length,
             itemBuilder: (context, index) {
               return Padding(
-                padding: const EdgeInsets.all(8.0),
+                padding: const EdgeInsets.all(7.0),
                 child: Column(
                   children: [
                     InkWell(
@@ -55,8 +55,8 @@ class _GodWidgetState extends State<GodWidget> {
                       },
                       child:
                       Container(
-                        height: 100,
-                        width: 100,
+                        height: 110,
+                        width: 110,
                         decoration: BoxDecoration(
                           boxShadow: [
                             BoxShadow(
@@ -69,19 +69,21 @@ class _GodWidgetState extends State<GodWidget> {
                             ),
                           ],
                           image: DecorationImage(
-                            image: NetworkImage(godList[index].devathaImage),
-                            fit: BoxFit.contain,
+                            image: AssetImage('assets/images/make_image.png'),
+                            fit: BoxFit.cover,
                           ),
                           // color: Colors.red,
                           borderRadius: BorderRadius.circular(10.0),
                         ),
                       )
                     ),
+                    // SizedBox(height: 10,),
                     Align(
                       alignment: Alignment.bottomCenter,
                       child: BuildTextWidget(
-                        text: godList[index].devathaName.tr(),
-                        toLang: currentLang,
+                        text: godList[index].devathaName,
+                        fromLang: fromLang,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ],
